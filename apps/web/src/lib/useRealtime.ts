@@ -3,13 +3,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
+export interface RealtimeEventPayload {
+  eventId?: string;
+  orderId?: string;
+  requestId?: string;
+  tableCode?: string;
+  tableLabel?: string;
+  sessionCode?: string;
+  roundNumber?: number;
+  type?: string;
+  allReady?: boolean;
+  partiallyReady?: boolean;
+  items?: Array<{ stationCode: string; name: string; qty: number }>;
+  speakText?: string | null;
+  invoiceId?: string;
+  status?: string;
+  ts?: number;
+  [key: string]: unknown;
+}
+
 export function useRealtime(
   mode: 'guest' | 'waiter' | 'kitchen' | 'cashier' | 'admin',
-  onUpdate: () => void,
+  onUpdate: (eventName?: string, payload?: RealtimeEventPayload) => void,
+  onReconnect?: () => void,
 ) {
   const [connected, setConnected] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number>(Date.now());
   const callbackRef = useRef(onUpdate);
+  const reconnectRef = useRef(onReconnect);
+  const hadDisconnectRef = useRef(false);
   callbackRef.current = onUpdate;
+  reconnectRef.current = onReconnect;
 
   useEffect(() => {
     const socket: Socket = io({
@@ -17,7 +41,7 @@ export function useRealtime(
       withCredentials: true,
       transports: ['websocket', 'polling'],
       reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
+      reconnectionDelayMax: 8000,
     });
 
     const join = () => {
@@ -28,14 +52,21 @@ export function useRealtime(
       }
     };
 
-    const handleEvent = () => callbackRef.current();
-
     socket.on('connect', () => {
       setConnected(true);
+      setLastSyncedAt(Date.now());
       join();
-      callbackRef.current();
+      if (hadDisconnectRef.current) {
+        hadDisconnectRef.current = false;
+        reconnectRef.current?.();
+      }
+      callbackRef.current('connect', { ts: Date.now() });
     });
-    socket.on('disconnect', () => setConnected(false));
+
+    socket.on('disconnect', () => {
+      hadDisconnectRef.current = true;
+      setConnected(false);
+    });
 
     const events = [
       'order_placed',
@@ -47,6 +78,7 @@ export function useRealtime(
       'order_updated',
       'order_cancelled',
       'service_request',
+      'request_acknowledged',
       'request_done',
       'bill_paid',
       'bill_reopened',
@@ -55,13 +87,21 @@ export function useRealtime(
       'tables_changed',
       'menu_changed',
       'guest_joined',
+      'pin_rotated',
+      'whatsapp_status',
     ];
-    for (const ev of events) socket.on(ev, handleEvent);
+
+    for (const ev of events) {
+      socket.on(ev, (payload?: RealtimeEventPayload) => {
+        setLastSyncedAt(Date.now());
+        callbackRef.current(ev, payload);
+      });
+    }
 
     // 10s polling fallback while disconnected
     const pollId = window.setInterval(() => {
       if (!socket.connected) {
-        callbackRef.current();
+        callbackRef.current('poll_fallback', { ts: Date.now() });
       }
     }, 10_000);
 
@@ -71,5 +111,5 @@ export function useRealtime(
     };
   }, [mode]);
 
-  return { connected };
+  return { connected, lastSyncedAt };
 }

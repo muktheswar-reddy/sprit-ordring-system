@@ -24,6 +24,7 @@ import { formatINR, GUEST_STRINGS, type SpiceLevel } from '@ga/shared';
 import { apiFetch, generateIdempotencyKey } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { DietMark } from '@/components/DietMark';
+import { GuestCheckpoint } from '@/components/GuestCheckpoint';
 
 interface Variant {
   id: string;
@@ -105,6 +106,10 @@ export default function GuestBenchPage() {
   const [error, setError] = useState<string | null>(null);
   const [tableLabel, setTableLabel] = useState('');
   const [tableCode, setTableCode] = useState('');
+  const [sessionCode, setSessionCode] = useState('');
+  const [needsCheckpoint, setNeedsCheckpoint] = useState(false);
+  const [hasActiveSessions, setHasActiveSessions] = useState(false);
+  const [phoneMasked, setPhoneMasked] = useState('');
   const [requiresJoinCode, setRequiresJoinCode] = useState(false);
   const [joinInput, setJoinInput] = useState('');
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -187,18 +192,22 @@ export default function GuestBenchPage() {
       const s = await apiFetch<{
         tableCode: string;
         tableLabel: string;
+        sessionCode: string;
         sessionState: string;
         requiresJoinCode: boolean;
         joinCode: string | null;
+        phoneMasked: string;
         billLocked: boolean;
         orders: OrderRound[];
         demoMode: boolean;
       }>('/api/guest/session');
       setTableCode(s.tableCode);
       setTableLabel(s.tableLabel);
+      setSessionCode(s.sessionCode);
       setSessionState(s.sessionState);
       setRequiresJoinCode(s.requiresJoinCode);
       setJoinCodeShown(s.joinCode);
+      setPhoneMasked(s.phoneMasked);
       setBillLocked(s.billLocked);
       setOrders(s.orders);
       setDemoMode(s.demoMode);
@@ -215,13 +224,30 @@ export default function GuestBenchPage() {
       const scan = await apiFetch<{
         tableCode: string;
         tableLabel: string;
-        requiresJoinCode: boolean;
-        sessionState: string;
+        hasActiveSessions: boolean;
+        authenticated: boolean;
+        needsCheckpoint: boolean;
+        requiresJoinCode?: boolean;
+        sessionCode?: string;
+        sessionState?: string;
+        demoMode?: boolean;
       }>(`/api/guest/scan/${token}`, { method: 'POST' });
+
       setTableCode(scan.tableCode);
       setTableLabel(scan.tableLabel);
-      setRequiresJoinCode(scan.requiresJoinCode);
-      setSessionState(scan.sessionState);
+      setHasActiveSessions(Boolean(scan.hasActiveSessions));
+      setDemoMode(Boolean(scan.demoMode));
+
+      if (!scan.authenticated || scan.needsCheckpoint) {
+        setNeedsCheckpoint(true);
+        setBooting(false);
+        return;
+      }
+
+      setNeedsCheckpoint(false);
+      setSessionCode(scan.sessionCode ?? '');
+      setRequiresJoinCode(Boolean(scan.requiresJoinCode));
+      setSessionState(scan.sessionState ?? 'PENDING');
 
       const menuData = await apiFetch<{
         categories: Category[];
@@ -427,6 +453,18 @@ export default function GuestBenchPage() {
     );
   }
 
+  if (needsCheckpoint) {
+    return (
+      <GuestCheckpoint
+        token={token}
+        tableCode={tableCode}
+        tableLabel={tableLabel}
+        hasActiveSessions={hasActiveSessions}
+        onEstablished={boot}
+      />
+    );
+  }
+
   if (requiresJoinCode) {
     return (
       <div className="min-h-screen bg-[#FBF8F2] flex items-center justify-center p-6">
@@ -605,11 +643,18 @@ export default function GuestBenchPage() {
           </button>
         </div>
 
-        {/* Join code badge for primary guest */}
+        {/* Join PIN & independent session badge for authorized participants only */}
         {joinCodeShown && (
-          <div className="rounded-2xl bg-[#0F5C43]/10 border border-[#0F5C43]/20 px-4 py-2.5 flex items-center justify-between">
-            <span className="text-xs font-medium text-[#0F5C43]">Share code so friends can join {tableLabel}:</span>
-            <span className="font-mono text-base font-extrabold tracking-widest text-[#0F5C43]">{joinCodeShown}</span>
+          <div className="rounded-2xl bg-[#E7F3EC] border border-[#0F513F]/20 px-4 py-3 flex items-center justify-between gap-2">
+            <div className="text-xs text-[#0F513F]">
+              <div className="font-bold">
+                Bill {sessionCode || tableCode} • Share Table PIN with friends
+              </div>
+              {phoneMasked && <div className="text-[11px] opacity-80">Invoice phone: {phoneMasked}</div>}
+            </div>
+            <span className="font-mono text-lg font-extrabold tracking-widest text-[#0F513F] bg-white rounded-xl px-3 py-1 border border-[#0F513F]/20">
+              {joinCodeShown}
+            </span>
           </div>
         )}
 

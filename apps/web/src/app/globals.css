@@ -3,11 +3,17 @@
 @tailwind utilities;
 
 :root {
-  --bg-ivory: #FBF8F2;
-  --text-ink: #17201C;
-  --brand-green: #0F5C43;
-  --accent-saffron: #E8912D;
-  --staff-dark: #0E1726;
+  --bg-ivory: #F8F7F2;
+  --bg-surface: #FFFFFF;
+  --text-ink: #18231F;
+  --text-muted: #66736D;
+  --border-line: #E2E5DF;
+  --brand-green: #0F513F;
+  --brand-deep: #103F32;
+  --brand-soft: #E7F3EC;
+  --accent-saffron: #B7791F;
+  --status-success: #16834F;
+  --status-error: #C83C3C;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
 }
@@ -20,171 +26,141 @@ html,
 body {
   background-color: var(--bg-ivory);
   color: var(--text-ink);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* ===== Keyframes (GPU-only, released on completion so position:fixed never breaks) ===== */
+/* Safe-area inset support for notched smartphones and tablets */
+.safe-top {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Accessible visible focus rings */
+:focus-visible {
+  outline: 2px solid var(--brand-green);
+  outline-offset: 2px;
+}
+
+/* Keyframes (GPU-only, released on completion so position:fixed never breaks) */
 @keyframes gaFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-
 @keyframes gaFadeUp {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-
 @keyframes gaSlideUp {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 48px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  from { opacity: 0; transform: translate3d(0, 44px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-
 @keyframes gaScaleIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
-
 @keyframes gaToastIn {
-  from {
-    opacity: 0;
-    transform: translate3d(-50%, -12px, 0) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(1);
-  }
+  from { opacity: 0; transform: translate3d(-50%, -10px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
 }
-
 @keyframes gaShimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
-/* ===== Page Wrapper (opacity only — NEVER sets transform so fixed modals always anchor to viewport) ===== */
 .ga-page-enter {
-  animation: gaFadeIn 240ms var(--ease-out-expo) backwards;
+  animation: gaFadeIn 180ms var(--ease-out-expo) backwards;
 }
 
-/* ===== Smooth Reusable Utility Classes ===== */
 .ga-tap {
   transition:
-    transform 150ms var(--ease-out-expo),
-    opacity 150ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 200ms var(--ease-out-expo),
-    color 160ms ease;
+    transform 140ms var(--ease-out-expo),
+    opacity 140ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms var(--ease-out-expo),
+    color 140ms ease;
 }
 
-.ga-tap:active {
+.ga-tap:active:not(:disabled) {
   transform: scale(0.97);
 }
 
 .ga-card {
   transition:
-    transform 220ms var(--ease-out-expo),
-    box-shadow 220ms var(--ease-out-expo),
-    border-color 200ms ease;
+    transform 180ms var(--ease-out-expo),
+    box-shadow 180ms var(--ease-out-expo),
+    border-color 160ms ease;
 }
 
 @media (hover: hover) {
   .ga-card:hover {
-    transform: translate3d(0, -2px, 0);
-    box-shadow: 0 10px 24px -10px rgba(15, 92, 67, 0.14);
+    transform: translate3d(0, -1px, 0);
+    box-shadow: 0 8px 20px -10px rgba(15, 81, 63, 0.14);
   }
   .ga-card:hover .ga-img-zoom {
-    transform: scale(1.05);
+    transform: scale(1.04);
   }
 }
 
 .ga-img-zoom {
-  transition: transform 360ms var(--ease-out-expo);
+  transition: transform 280ms var(--ease-out-expo);
 }
 
 .ga-fade-in {
-  animation: gaFadeIn 220ms var(--ease-out-expo) backwards;
+  animation: gaFadeIn 180ms var(--ease-out-expo) backwards;
 }
 
 .ga-fade-up {
-  animation: gaFadeUp 300ms var(--ease-out-expo) backwards;
+  animation: gaFadeUp 200ms var(--ease-out-expo) backwards;
 }
 
 .ga-sheet-backdrop {
-  animation: gaFadeIn 180ms ease-out backwards;
+  animation: gaFadeIn 160ms ease-out backwards;
   backdrop-filter: blur(3px);
 }
 
 .ga-sheet-panel {
-  animation: gaSlideUp 240ms var(--ease-out-expo) backwards;
+  animation: gaSlideUp 200ms var(--ease-out-expo) backwards;
 }
 
 @media (min-width: 640px) {
   .ga-sheet-panel {
-    animation: gaScaleIn 220ms var(--ease-out-expo) backwards;
+    animation: gaScaleIn 180ms var(--ease-out-expo) backwards;
   }
 }
 
 .ga-bar-in {
-  animation: gaFadeUp 240ms var(--ease-spring) backwards;
+  animation: gaFadeUp 200ms var(--ease-spring) backwards;
 }
 
 .ga-toast {
   transform: translate3d(-50%, 0, 0);
-  animation: gaToastIn 240ms var(--ease-spring) backwards;
+  animation: gaToastIn 200ms var(--ease-spring) backwards;
 }
 
 .ga-shimmer {
-  background: linear-gradient(90deg, #efe9da 25%, #f7f3e8 50%, #efe9da 75%);
+  background: linear-gradient(90deg, #edeae0 25%, #f5f3ec 50%, #edeae0 75%);
   background-size: 200% 100%;
   animation: gaShimmer 1.3s ease-in-out infinite;
 }
 
-/* Smooth fast staggered entrance (releases transform when done) */
 .ga-stagger > * {
-  animation: gaFadeUp 280ms var(--ease-out-expo) backwards;
+  animation: gaFadeUp 200ms var(--ease-out-expo) backwards;
 }
 .ga-stagger > *:nth-child(1) { animation-delay: 15ms; }
-.ga-stagger > *:nth-child(2) { animation-delay: 35ms; }
-.ga-stagger > *:nth-child(3) { animation-delay: 55ms; }
-.ga-stagger > *:nth-child(4) { animation-delay: 75ms; }
-.ga-stagger > *:nth-child(5) { animation-delay: 95ms; }
-.ga-stagger > *:nth-child(6) { animation-delay: 115ms; }
-.ga-stagger > *:nth-child(7) { animation-delay: 135ms; }
-.ga-stagger > *:nth-child(8) { animation-delay: 155ms; }
-.ga-stagger > *:nth-child(n+9) { animation-delay: 175ms; }
+.ga-stagger > *:nth-child(2) { animation-delay: 30ms; }
+.ga-stagger > *:nth-child(3) { animation-delay: 45ms; }
+.ga-stagger > *:nth-child(4) { animation-delay: 60ms; }
+.ga-stagger > *:nth-child(5) { animation-delay: 75ms; }
+.ga-stagger > *:nth-child(n+6) { animation-delay: 90ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
   .ga-tap,
   .ga-card,
   .ga-img-zoom,
@@ -195,11 +171,19 @@ body {
   }
 }
 
-/* Hide scrollbars cleanly for sticky horizontal category chips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
 }

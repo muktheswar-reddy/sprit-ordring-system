@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, ShieldCheck, Printer, Sparkles } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ShieldCheck, Printer, Sparkles, Download } from 'lucide-react';
 import { formatINR } from '@ga/shared';
 import { apiFetch, generateIdempotencyKey } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
@@ -11,7 +11,12 @@ import { useRealtime } from '@/lib/useRealtime';
 interface BillData {
   tableCode: string;
   tableLabel: string;
+  sessionCode?: string;
   sessionState: string;
+  recipientMasked?: string;
+  whatsappConsent?: boolean;
+  whatsappStatus?: string;
+  whatsappConfigured?: boolean;
   restaurant: {
     brandName: string;
     legalName: string;
@@ -26,6 +31,7 @@ interface BillData {
     paidMethod: string | null;
     issuedAt: string;
     paidAt: string | null;
+    pdfUrl?: string;
   } | null;
   items: Array<{
     id: string;
@@ -140,11 +146,19 @@ export default function GuestBillPage() {
 
       <main className="mx-auto max-w-md px-4 pt-5 space-y-4">
         {isPaid && (
-          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3 text-emerald-900">
-            <CheckCircle2 className="h-7 w-7 text-emerald-700 shrink-0" />
-            <div>
+          <div className="rounded-2xl bg-[#E7F3EC] border border-[#0F513F]/20 p-4 flex items-center gap-3 text-[#0F513F]">
+            <CheckCircle2 className="h-7 w-7 text-[#16834F] shrink-0" />
+            <div className="text-xs space-y-0.5">
               <div className="font-bold text-sm">Bill Paid • Thank You!</div>
-              <div className="text-xs">Method: {bill.invoice?.paidMethod}</div>
+              <div>
+                Session: <b>{bill.sessionCode ?? bill.tableCode}</b> • Method: {bill.invoice?.paidMethod}
+              </div>
+              {bill.recipientMasked && (
+                <div>
+                  Invoice recipient: {bill.recipientMasked} • WhatsApp:{' '}
+                  <b>{(bill.whatsappStatus ?? 'NOT_QUEUED').replace(/_/g, ' ')}</b>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -265,12 +279,21 @@ export default function GuestBillPage() {
         )}
 
         {isPaid && (
-          <button
-            onClick={() => window.print()}
-            className="ga-tap w-full min-h-[48px] rounded-2xl bg-white border border-[#DDD5C1] text-sm font-bold flex items-center justify-center gap-2"
-          >
-            <Printer className="h-4 w-4" /> Print / Save Receipt
-          </button>
+          <div className="grid grid-cols-2 gap-2.5 no-print">
+            <a
+              href={bill.invoice?.pdfUrl ?? '/api/guest/invoice.pdf'}
+              className="ga-tap min-h-[48px] rounded-2xl bg-[#0F513F] text-white text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Download className="h-4 w-4" /> Download PDF
+            </a>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="ga-tap min-h-[48px] rounded-2xl bg-white border border-[#E2E5DF] text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Printer className="h-4 w-4" /> Print Receipt
+            </button>
+          </div>
         )}
       </main>
     </div>
