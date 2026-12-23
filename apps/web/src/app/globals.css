@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-ivory: #FBF8F2;
+  --text-ink: #17201C;
+  --brand-green: #0F5C43;
+  --accent-saffron: #E8912D;
+  --staff-dark: #0E1726;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  background-color: var(--bg-ivory);
+  color: var(--text-ink);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Keyframes (GPU-only, released on completion so position:fixed never breaks) ===== */
+@keyframes gaFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gaFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gaSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 48px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gaScaleIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gaToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+@keyframes gaShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* ===== Page Wrapper (opacity only — NEVER sets transform so fixed modals always anchor to viewport) ===== */
+.ga-page-enter {
+  animation: gaFadeIn 240ms var(--ease-out-expo) backwards;
+}
+
+/* ===== Smooth Reusable Utility Classes ===== */
+.ga-tap {
+  transition:
+    transform 150ms var(--ease-out-expo),
+    opacity 150ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms var(--ease-out-expo),
+    color 160ms ease;
+}
+
+.ga-tap:active {
+  transform: scale(0.97);
+}
+
+.ga-card {
+  transition:
+    transform 220ms var(--ease-out-expo),
+    box-shadow 220ms var(--ease-out-expo),
+    border-color 200ms ease;
+}
+
+@media (hover: hover) {
+  .ga-card:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: 0 10px 24px -10px rgba(15, 92, 67, 0.14);
+  }
+  .ga-card:hover .ga-img-zoom {
+    transform: scale(1.05);
+  }
+}
+
+.ga-img-zoom {
+  transition: transform 360ms var(--ease-out-expo);
+}
+
+.ga-fade-in {
+  animation: gaFadeIn 220ms var(--ease-out-expo) backwards;
+}
+
+.ga-fade-up {
+  animation: gaFadeUp 300ms var(--ease-out-expo) backwards;
+}
+
+.ga-sheet-backdrop {
+  animation: gaFadeIn 180ms ease-out backwards;
+  backdrop-filter: blur(3px);
+}
+
+.ga-sheet-panel {
+  animation: gaSlideUp 240ms var(--ease-out-expo) backwards;
+}
+
+@media (min-width: 640px) {
+  .ga-sheet-panel {
+    animation: gaScaleIn 220ms var(--ease-out-expo) backwards;
+  }
+}
+
+.ga-bar-in {
+  animation: gaFadeUp 240ms var(--ease-spring) backwards;
+}
+
+.ga-toast {
+  transform: translate3d(-50%, 0, 0);
+  animation: gaToastIn 240ms var(--ease-spring) backwards;
+}
+
+.ga-shimmer {
+  background: linear-gradient(90deg, #efe9da 25%, #f7f3e8 50%, #efe9da 75%);
+  background-size: 200% 100%;
+  animation: gaShimmer 1.3s ease-in-out infinite;
+}
+
+/* Smooth fast staggered entrance (releases transform when done) */
+.ga-stagger > * {
+  animation: gaFadeUp 280ms var(--ease-out-expo) backwards;
+}
+.ga-stagger > *:nth-child(1) { animation-delay: 15ms; }
+.ga-stagger > *:nth-child(2) { animation-delay: 35ms; }
+.ga-stagger > *:nth-child(3) { animation-delay: 55ms; }
+.ga-stagger > *:nth-child(4) { animation-delay: 75ms; }
+.ga-stagger > *:nth-child(5) { animation-delay: 95ms; }
+.ga-stagger > *:nth-child(6) { animation-delay: 115ms; }
+.ga-stagger > *:nth-child(7) { animation-delay: 135ms; }
+.ga-stagger > *:nth-child(8) { animation-delay: 155ms; }
+.ga-stagger > *:nth-child(n+9) { animation-delay: 175ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ga-tap,
+  .ga-card,
+  .ga-img-zoom,
+  * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hide scrollbars cleanly for sticky horizontal category chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

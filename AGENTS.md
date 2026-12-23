@@ -1,0 +1,11 @@
+# AGENTS.md - Global Amaravati standing rules
+- Product: dine-in QR ordering for Global Amaravati, Bengaluru. Indoor only, 12 tables (T01-T12), about 48 seats. One restaurant.
+- Source of truth: docs/MASTER_PROMPT.md. Written rules override any mockup image.
+- Money is stored and calculated as integer paise. Only the server calculates prices, tax and totals.
+- The browser never talks to database tables directly. Secrets never reach client code or git.
+- Never fake a feature, leave a TODO, or hide an error. If blocked, say what is missing and ask.
+- Never delete, skip or weaken a test to make it pass.
+- Every screen has loading, empty, error, offline and success states.
+- After each phase: run typecheck, lint, tests and build, check the UI in the browser, show evidence, then stop for approval.
+- Ask before deleting files, dropping data, deploying or using live payment keys.
+- Keep docs/PROGRESS.md updated: done, pending, known issues.

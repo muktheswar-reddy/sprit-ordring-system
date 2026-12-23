@@ -1,0 +1,19 @@
+{
+  "name": "global-amaravati",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @ga/api --filter @ga/web dev",
+    "dev:api": "pnpm --filter @ga/api dev",
+    "dev:web": "pnpm --filter @ga/web dev",
+    "build": "pnpm --filter @ga/shared build && pnpm --filter @ga/api build && pnpm --filter @ga/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm --filter @ga/shared test && pnpm --filter @ga/api test",
+    "db:seed": "pnpm --filter @ga/api db:seed"
+  }
+}
