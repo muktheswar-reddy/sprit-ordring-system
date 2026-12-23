@@ -1,24 +1,24 @@
-# Progress Log — Global Amaravati QR Ordering
+# Progress Log — Global Amaravati Production Engineering Upgrade
 
-## Done
-- Full `pnpm` monorepo built in TypeScript strict (`packages/shared`, `apps/api`, `apps/web`, `supabase/migrations/001_init.sql`).
-- Configured specifically for **10 indoor benches (`B01`–`B10`)** with **10 unique 128-bit hashed QR tokens**.
-- Removed all restaurant Wi-Fi banners/notices while preserving offline cart persistence and 10s reconnect polling.
-- Generated authentic Global Amaravati food photography across 18 Andhra / South & North Indian dishes (`apps/web/public/images/dishes/*.jpg`).
-- Built all screens: Landing (`/`), Guest QR Menu & Status (`/t/[token]`), Locked GST Bill & Demo UPI (`/t/[token]/bill`), Staff Sign In (`/staff/login`), Waiter/Host Floor (`/waiter` and `/host` redirect), Kitchen Display (`/kitchen`), Cashier Terminal (`/cashier`), Owner Dashboard (`/admin`).
-- Added smooth GPU-accelerated animations & transitions (`globals.css`, `template.tsx`, staggered cards/grids, shimmer skeletons, slide-up sheets/cart, animated toasts) honoring `prefers-reduced-motion: reduce`.
-- Fixed stuck bottom-sheet / cart overlay bug caused by persistent CSS `transform` on `template.tsx` (switched page wrapper to opacity-only `ga-page-enter` and animation fill modes to `backwards` so `position: fixed` overlays always anchor to the viewport).
-- Fixed direct `selAddons.sort()` state mutation in guest cart key builder, added Escape/backdrop-close + scroll lock + live price on `Add to order`, visible cart errors inside drawer, and error handling banners on Kitchen & Admin actions.
-- Passed `pnpm typecheck` (0 errors), unit & isolated API tests (13/13 passed: `@ga/shared` 9/9, `@ga/api` 4/4), `pnpm build` (Customer `/t/[token]` First Load JS: **142 kB** < 170 kB target), and live end-to-end verification across Guest → Waiter → Kitchen → Bill → Cashier → Admin (1–8 ms API latency).
-- Generated both PDF deliverables:
-  - `docs/Global_Amaravati_Post_Build_Blueprint.pdf`
-  - `docs/Global_Amaravati_10_Bench_QR_Standees.pdf`
+Branch: `feature/production-pwa-upgrade` (preserving `main` baseline `850900d`).
 
-## Pending (Before Production Launch)
-- Replace placeholder GSTIN/FSSAI in `/admin` → Tax & Brand Settings.
-- Configure Supabase PostgreSQL (`DATABASE_URL`), Razorpay live keys + webhook URL, and `NODE_ENV=production` / `DEMO_MODE=false`.
-- Deploy `apps/web` and `apps/api` as always-on services behind HTTPS in Mumbai.
+## Completed Phases
+- **Phase 0 — Repository Audit**: Inspected full monorepo (`packages/shared`, `apps/api`, `apps/web`, `supabase/migrations/001_init.sql`). Ran baseline `typecheck`, `test` (13/13 passed), and `build` (Customer `/t/[token]` First Load JS 142 kB). Documented gaps including dark themes on staff screens, independent cashier UI, single-session-per-table constraint, missing mobile checkpoint, missing PWAs/manifests/SWs, missing sound/voice policies, and missing WhatsApp outbox.
+- **Phase 1 — Unified Owner & Cashier Interface**: Migrated cashier billing, discounts, payment confirmation (`CASH`, `CARD_POS`, `UPI_MANUAL`), PDF invoice links, and session closing directly into `/admin` (`Billing & Payments` tab via `AdminBillingPanel.tsx`). Removed independent cashier navigation cards & login route link; `/cashier` safely redirects to `/admin?tab=BILLING`. Preserved all `/api/cashier/*` APIs and historical `CASHIER` accounts without auto-elevating privileges.
+- **Phase 2 — Main Application Installation Centre (`/`)**: Replaced dev-link landing page with the public Installation Centre containing exactly 3 cards (Owner Dashboard, Kitchen Display System, Waiter Application), real QR setup codes (`/api/pwa/qr/kitchen.png`, `/api/pwa/qr/waiter.png`), copyable links, and browser-aware install instructions (Android Chrome, iOS Safari Add to Home Screen, Desktop). Zero sales, orders, credentials, or customer phone numbers exposed publicly.
+- **Phase 3 — Independent Route-Scoped PWAs**: Added `/kitchen/manifest.webmanifest` + `/kitchen/sw.js` (`Global Amaravati Kitchen`) and `/waiter/manifest.webmanifest` + `/waiter/sw.js` (`Global Amaravati Waiter`), plus branded PNG icons (`192×192`, `512×512`, maskable, Apple touch `180×180`). Service workers strictly never cache `/api/*`, orders, phone numbers, payments, or invoices.
+- **Phase 4 — Unified Light Design System**: Removed all dark `#0E1726` themes across `/waiter`, `/kitchen`, and `/staff/login`. Unified all interfaces on warm ivory `#F8F7F2`, crisp white `#FFFFFF`, primary forest green `#0F513F`, deep green `#103F32`, soft green `#E7F3EC`, text `#18231F`, secondary `#66736D`, and border `#E2E5DF` with safe-area insets and WCAG focus rings.
+- **Phase 5 — Customer Mobile Number Checkpoint**: Added `packages/shared/src/phone.ts` (E.164 normalization with `+91` default, international support, privacy masking) and `GuestCheckpoint.tsx`. Enforced mandatory phone confirmation and separate transactional WhatsApp consent on backend before ordering. Added optional OTP verification hook (`otp_enabled` remains honest when unconfigured).
+- **Phase 6 — 4-Digit Table PIN & Bill Collision Prevention**: Added additive migration `supabase/migrations/002_production_upgrade.sql` dropping single-session constraint and enabling independent active sessions per table (`B01-A`, `B01-B`, ...). Added `dining_session_participants`, `pin_rate_limits` (persistent 5-attempt lockout), AES-256-GCM encrypted PIN display copy (`join_code_enc` + `join_code_hash`), staff PIN rotation, and multi-session Waiter/Owner UIs.
+- **Phase 7 — Kitchen & Waiter Notification, Sound & Voice Policy**: Added `apps/web/src/lib/alerts.ts` (Web Audio chimes, queued/deduplicated Web Speech API, notification permission helper, Web Push subscription helper) and `apps/api/src/push.ts` (`web-push` VAPID integration). Kitchen plays chime + spoken order announcements for station-specific items and uses **real server timestamps with manual chef confirmation only (never auto-marks ready after 15s)**. Waiter strictly speaks **only for Call Waiter** requests. Added partial-vs-full ready tracking across kitchen stations.
+- **Phase 8 — Unified Checkout, Permanent PDF Invoice & WhatsApp E-Bill**: Added `generateTaxInvoicePdf()`, `apps/api/src/whatsapp.ts` durable outbox (`invoice_delivery_jobs` with retries & exponential backoff), signed single-invoice download links (`/api/public/invoices/:id/pdf`), Meta webhook verification (`/api/webhooks/whatsapp`), Owner resend controls, and refund/credit note workflow (`/api/admin/invoices/:id/refund`). Payments never reverse if WhatsApp fails; unconfigured state reports `AWAITING_CONFIG` honestly.
+- **Phase 9 — Security & Reliability Hardening**: Added AES-256-GCM encryption for TOTP & PIN display secrets, TOTP setup/verify routes, Zod validation on staff/table routes, production strong-secret startup guards, `Asia/Kolkata` timezone date math, structured JSON logger redacting phones/PINs/secrets, request correlation IDs (`x-request-id`), `notification_outbox` persistence, and Helmet CSP in production.
 
-## Known Issues
-- Local ports 3000 and 3005 were occupied by other processes, so the local preview runs on `http://localhost:3010` (API on `http://localhost:4000`).
-- Live Chrome DevTools verification could not attach because remote debugging (`chrome://inspect/#remote-debugging`) was not enabled; all routes, API proxy endpoints, and 15/15 dish images were verified via HTTP checks (`200 OK` / `307` on `/host`).
+## Pending / External Production Blockers
+- Official Meta WhatsApp Business Cloud API credentials and approved utility template (`WHATSAPP_*`).
+- Managed PostgreSQL (`DATABASE_URL`) and stable HTTPS production domain (do not print QR standees pointing to localhost).
+- Razorpay live keys and webhook URL (if online payments are enabled).
+- VAPID keys for background Web Push notifications.
+- Optional SMS OTP provider credentials (`OTP_PROVIDER_*`).
+- Real GSTIN, FSSAI number, and legal address configured in `/admin` → Settings.
+- Physical-device verification on Android tablets, Android phones, and iOS Safari (install, audio, speech, Wake Lock, background push).

@@ -117,3 +117,75 @@ export function verifyRazorpaySignature(rawBody: Buffer, signature: string, secr
   const expected = hmacSha256Hex(rawBody, secret);
   return timingSafeEqualHex(expected, signature);
 }
+
+export function verifyMetaWebhookSignature(rawBody: Buffer, signatureHeader: string, appSecret: string): boolean {
+  if (!signatureHeader.startsWith('sha256=')) return false;
+  const provided = signatureHeader.slice(7);
+  const expected = hmacSha256Hex(rawBody, appSecret);
+  return timingSafeEqualHex(expected, provided);
+}
+
+function getAesKey(): Buffer {
+  const raw = config.totpEncryptionKey;
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) {
+    return Buffer.from(raw, 'hex');
+  }
+  return crypto.createHash('sha256').update(raw).digest();
+}
+
+/**
+ * Encrypts sensitive short secrets (e.g. TOTP secrets, active table PIN display copy) with AES-256-GCM.
+ */
+export function encryptSecret(plaintext: string): string {
+  const key = getAesKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `gcm$${iv.toString('hex')}$${tag.toString('hex')}$${enc.toString('hex')}`;
+}
+
+export function decryptSecret(encoded: string | null | undefined): string | null {
+  if (!encoded) return null;
+  if (!encoded.startsWith('gcm$')) {
+    // Legacy plaintext fallback (for pre-upgrade TOTP rows only)
+    return encoded;
+  }
+  try {
+    const parts = encoded.split('$');
+    if (parts.length !== 4) return null;
+    const iv = Buffer.from(parts[1]!, 'hex');
+    const tag = Buffer.from(parts[2]!, 'hex');
+    const data = Buffer.from(parts[3]!, 'hex');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getAesKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Generates a signed, time-limited HMAC token for downloading a single invoice PDF
+ * (used safely by WhatsApp Cloud API media fetch or customer invoice links).
+ */
+export function signInvoiceDownloadToken(invoiceId: string, expiresAtEpochSec: number): string {
+  return hmacSha256Hex(`invoice-pdf:${invoiceId}:${expiresAtEpochSec}`, config.invoiceLinkSecret);
+}
+
+export function verifyInvoiceDownloadToken(
+  invoiceId: string,
+  expiresAtEpochSec: number,
+  sig: string,
+): boolean {
+  if (!Number.isFinite(expiresAtEpochSec) || expiresAtEpochSec * 1000 < Date.now()) {
+    return false;
+  }
+  const expected = signInvoiceDownloadToken(invoiceId, expiresAtEpochSec);
+  return timingSafeEqualHex(expected, sig);
+}
+
+export function hashPinForTable(tableId: string, pin: string): string {
+  return sha256(`pin:${tableId}:${pin}`, config.sessionSecret);
+}
+

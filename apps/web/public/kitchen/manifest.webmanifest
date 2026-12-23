@@ -1,0 +1,33 @@
+{
+  "id": "/kitchen/",
+  "name": "Global Amaravati Kitchen",
+  "short_name": "Amaravati Kitchen",
+  "description": "Kitchen Display System for Global Amaravati — receive approved tickets, track preparation timers, and mark dishes ready.",
+  "start_url": "/kitchen",
+  "scope": "/kitchen/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8F7F2",
+  "theme_color": "#0F513F",
+  "categories": ["business", "food", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/kitchen-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/kitchen-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/kitchen-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
